@@ -1,5 +1,5 @@
 const expectedPasswordHash =
-  "e930ed0c79a0a25947d1fa39b74db38cc1c9581acd2b75742eaa89c32351643b";
+  "5468b428a6b190fd0eb8cca34a8289aa0de51f854372d59bee91be91478fecef";
 
 function unauthorized(): Response {
   return new Response("Password required.", {
