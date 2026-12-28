@@ -1,8 +1,5 @@
-declare const Netlify: {
-  env: {
-    get(name: string): string | undefined;
-  };
-};
+const expectedPasswordHash =
+  "e930ed0c79a0a25947d1fa39b74db38cc1c9581acd2b75742eaa89c32351643b";
 
 function unauthorized(): Response {
   return new Response("Password required.", {
@@ -14,46 +11,44 @@ function unauthorized(): Response {
   });
 }
 
-function matchesPassword(input: string, expected: string): boolean {
-  const inputBytes = new TextEncoder().encode(input);
-  const expectedBytes = new TextEncoder().encode(expected);
-  let difference = inputBytes.length ^ expectedBytes.length;
-  const length = Math.max(inputBytes.length, expectedBytes.length);
+async function matchesPassword(input: string): Promise<boolean> {
+  const inputHash = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input)),
+  );
+  let difference = inputHash.length ^ (expectedPasswordHash.length / 2);
 
-  for (let i = 0; i < length; i++) {
-    difference |= (inputBytes[i] ?? 0) ^ (expectedBytes[i] ?? 0);
+  for (let i = 0; i < inputHash.length; i++) {
+    const expectedByte = Number.parseInt(expectedPasswordHash.slice(i * 2, i * 2 + 2), 16);
+    difference |= inputHash[i] ^ expectedByte;
   }
 
   return difference === 0;
 }
 
 export default async function (request: Request, context: { next: () => Promise<Response> }): Promise<Response> {
-  const sitePassword = Netlify.env.get("SITE_PASSWORD");
-  if (!sitePassword) {
-    return new Response("Site access is not configured.", {
-      status: 503,
-      headers: { "Cache-Control": "no-store" },
-    });
-  }
-
   const authorization = request.headers.get("authorization") ?? "";
   if (!authorization.startsWith("Basic ")) {
     return unauthorized();
   }
 
+  let credentials: string;
   try {
     const binary = atob(authorization.slice(6));
-    const credentials = new TextDecoder().decode(
+    credentials = new TextDecoder().decode(
       Uint8Array.from(binary, character => character.charCodeAt(0)),
     );
-    const separator = credentials.indexOf(":");
-    const username = credentials.slice(0, separator);
-    const password = credentials.slice(separator + 1);
-
-    if (separator < 0 || username !== "viewer" || !matchesPassword(password, sitePassword)) {
-      return unauthorized();
-    }
   } catch {
+    return unauthorized();
+  }
+
+  const separator = credentials.indexOf(":");
+  if (separator < 0) {
+    return unauthorized();
+  }
+
+  const username = credentials.slice(0, separator);
+  const password = credentials.slice(separator + 1);
+  if (username !== "viewer" || !(await matchesPassword(password))) {
     return unauthorized();
   }
 
