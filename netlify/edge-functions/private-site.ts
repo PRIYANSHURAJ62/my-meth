@@ -48,7 +48,7 @@ export default async function (request: Request, context: { next: () => Promise<
 
   const username = credentials.slice(0, separator);
   const password = credentials.slice(separator + 1);
-  if (username !== "viewer" || !(await matchesPassword(password))) {
+  if (username !== "kratika" || !(await matchesPassword(password))) {
     return unauthorized();
   }
 
