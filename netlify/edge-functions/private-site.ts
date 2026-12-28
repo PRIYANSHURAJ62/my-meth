@@ -1,4 +1,10 @@
-const sitePassword = Deno.env.get("SITE_PASSWORD");
+declare const Netlify: {
+  env: {
+    get(name: string): string | undefined;
+  };
+};
+
+const sitePassword = Netlify.env.get("SITE_PASSWORD");
 
 function unauthorized(): Response {
   return new Response("Password required.", {
