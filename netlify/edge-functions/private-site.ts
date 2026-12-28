@@ -4,8 +4,6 @@ declare const Netlify: {
   };
 };
 
-const sitePassword = Netlify.env.get("SITE_PASSWORD");
-
 function unauthorized(): Response {
   return new Response("Password required.", {
     status: 401,
@@ -30,6 +28,7 @@ function matchesPassword(input: string, expected: string): boolean {
 }
 
 export default async function (request: Request, context: { next: () => Promise<Response> }): Promise<Response> {
+  const sitePassword = Netlify.env.get("SITE_PASSWORD");
   if (!sitePassword) {
     return new Response("Site access is not configured.", {
       status: 503,
